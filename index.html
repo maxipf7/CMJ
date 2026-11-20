@@ -77,6 +77,31 @@
   .kv { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1d1d22; font-size: 14px; }
   .kv:last-child { border-bottom: 0; }
   .kv span:first-child { color: var(--mut); }
+  .step { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; margin-bottom: 12px; }
+  .step span { width: 26px; height: 26px; border-radius: 99px; background: var(--green); color: #000; display: grid; place-items: center; font-size: 14px; }
+  .ld { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; cursor: pointer; }
+  .ld.sel { border-color: var(--green); background: rgba(60,220,100,.08); }
+  .ld .kg { font-size: 26px; min-width: 74px; }
+  .ld .ok { margin-left: auto; text-align: right; font-size: 12px; color: var(--green); font-weight: 600; }
+  details summary { cursor: pointer; color: var(--txt); font-weight: 600; }
+  .prog { display: flex; gap: 6px; margin-top: 12px; }
+  .prog div { flex: 1; padding: 8px 6px; border-radius: 10px; background: var(--card2); font-size: 11px; color: var(--mut); text-align: center; line-height: 1.3; }
+  .prog div b { display: block; font-size: 13px; color: var(--txt); }
+  .prog div.done { background: rgba(60,220,100,.12); color: var(--green); }
+  .prog div.done b { color: var(--green); }
+  .prog div.now { outline: 1px solid var(--green); }
+  ol.prot { margin: 12px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.55; }
+  ol.prot li { margin-bottom: 6px; } ol.prot li::marker { color: var(--green); font-weight: 700; }
+  details > summary::-webkit-details-marker { display: none; }
+  .ld.next { border-color: var(--yellow); }
+  ol.prot li { cursor: pointer; } ol.prot li.chk { color: var(--mut); text-decoration: line-through; } ol.prot li.chk::marker { content: '✓ '; }
+  .rest { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: rgba(255,200,40,.1); border: 1px solid var(--yellow); margin-bottom: 10px; }
+  .rest .t { font-size: 30px; color: var(--yellow); min-width: 78px; }
+  .guide { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  .guide .g1 { font-size: 64px; font-weight: 900; font-style: italic; line-height: 1.05; }
+  .guide .g2 { font-size: 16px; color: var(--mut); margin-top: 14px; }
+  .guide.go .g1 { color: var(--green); font-size: 84px; }
+  .ld .tag { font-size: 10px; font-weight: 700; color: #000; background: var(--yellow); border-radius: 6px; padding: 2px 6px; margin-left: 6px; font-style: normal; }
   .flash { animation: flash .6s; }
   @keyframes flash { 0% { background: var(--zone); } 100% { background: var(--card); } }
 </style>
@@ -140,6 +165,8 @@
         <div><div class="label" style="margin-bottom:6px">Atleta</div>
           <input id="kgIn" placeholder="Nombre"></div>
       </div>
+      <div style="margin-top:10px"><div class="label" style="margin-bottom:6px">Carga extra (kg) · para el perfil fuerza-velocidad</div>
+        <input id="loadIn" inputmode="decimal" placeholder="0 = sin carga (barra + discos)"></div>
     </div>
 
     <div class="card">
@@ -167,6 +194,78 @@
     <div class="card hidden" id="histDetail"></div>
   </section>
 
+  <!-- ================= PERFIL FUERZA-VELOCIDAD ================= -->
+  <section id="v-fv" class="hidden">
+    <div class="card">
+      <div style="font-weight:800;font-size:18px">Perfil fuerza-velocidad</div>
+      <div class="small" style="margin-top:2px">SJ con cargas progresivas · método de Samozino</div>
+      <div class="prog" id="fvProg"></div>
+    </div>
+
+    <div class="card">
+      <details id="fvProt">
+        <summary class="step" style="margin:0;list-style:none"><span>i</span>Protocolo<em class="small" style="margin-left:auto;font-style:normal" id="fvProtHint">ver</em></summary>
+        <ol class="prot">
+          <li><b>Calentamiento</b> 5–10 min y 2–3 saltos de práctica.</li>
+          <li><b>Reloj</b> en la muñeca de siempre, bien apretado. Menú → <b>Tipo de salto: SJ</b>.</li>
+          <li><b>Posición</b>: barra (o escoba) en los hombros, manos fijas. Baja a <b>90°</b> de rodilla (cajón de tope).</li>
+          <li><b>Quieto 2 s</b> abajo y salta al máximo <b>sin rebote</b>.</li>
+          <li><b>Caída</b> con las piernas estiradas y luego amortigua.</li>
+          <li><b>2–3 saltos</b> por carga · <b>2 min</b> de pausa entre cargas.</li>
+          <li>Sube de carga en orden. <b>Para</b> si el salto baja de ~10 cm o se pierde la técnica (mínimo 4 cargas).</li>
+        </ol>
+        <div class="small" style="line-height:1.5;margin-top:6px">Termina la sesión del reloj con la barra ya en el soporte. Si sale <b>DUDOSO · REPITE</b>, repite ese salto.</div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="step"><span>1</span>Datos del atleta<button class="sm hidden" id="fvEdit" style="margin-left:auto;padding:6px 12px;font-size:13px">Editar</button></div>
+      <div id="fvSum" class="hidden"></div>
+      <div id="fvForm">
+      <input id="fvName" list="fvNames" placeholder="Nombre">
+      <datalist id="fvNames"></datalist>
+      <div class="grid2" style="margin-top:10px">
+        <div><div class="label" style="margin-bottom:6px">Peso corporal (kg)</div><input id="fvM" inputmode="decimal"></div>
+        <div><div class="label" style="margin-bottom:6px">Sexo</div>
+          <select id="fvSex"><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+        <div><div class="label" style="margin-bottom:6px">Largo de pierna (cm)</div><input id="fvL" inputmode="decimal"></div>
+        <div><div class="label" style="margin-bottom:6px">Altura a 90° (cm)</div><input id="fvH" inputmode="decimal"></div>
+      </div>
+      <details class="small" style="margin-top:8px;line-height:1.5"><summary>¿Cómo medir la pierna?</summary>
+        <b>Largo de pierna</b>: acostado, desde la cadera (trocánter) hasta la punta del pie estirado.<br>
+        <b>Altura a 90°</b>: en sentadilla con rodillas a 90°, desde la cadera (trocánter) hasta el suelo.</details>
+      <div class="small" id="fvHpo" style="margin-top:6px"></div>
+      <button class="pri hidden" id="fvOk" style="width:100%;margin-top:10px">Listo</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="step"><span>2</span>Saltar con cada carga</div>
+      <div class="small" style="line-height:1.5;margin-bottom:10px">① Toca la carga · ② Reloj: <b>Sesión sin guardar</b> · ③ 2–3 saltos · ④ toca el reloj para terminar.</div>
+      <div id="fvRest" class="rest hidden"></div>
+      <button class="sm" id="fvGuide" style="width:100%;margin-bottom:10px">▶ Guía del salto (cuenta regresiva)</button>
+      <div id="fvPlan"></div>
+      <div class="flex" style="margin-top:10px;gap:8px"><div class="small">Mi barra pesa</div>
+        <input id="fvBar" inputmode="decimal" value="20" style="width:70px;padding:8px;font-size:14px"><div class="small">kg</div></div>
+    </div>
+
+    <div class="card">
+      <div class="step"><span>3</span>Resultado</div>
+      <canvas id="fvChart" height="250"></canvas>
+      <div id="fvRes" style="margin-top:8px"></div>
+      <details class="small" style="margin-top:10px;line-height:1.5"><summary>Ver detalle</summary>
+        <div class="grid2" style="margin:10px 0">
+          <div><div class="label" style="margin-bottom:6px">Salto</div><select id="fvType"><option value="SJ">SJ</option><option value="CMJ">CMJ</option></select></div>
+          <div><div class="label" style="margin-bottom:6px">Día</div><select id="fvDay"></select></div>
+        </div>
+        <div id="fvMore"></div>
+        <div id="fvTable" style="margin-top:8px"></div>
+        <p style="margin:10px 0 0">Método de Samozino (2008): fuerza media F = (peso + carga)·g·(h/hPO + 1), con hPO = largo de pierna − altura a 90°; velocidad media v = √(2gh)/2. Con las cargas se traza la recta fuerza-velocidad. Perfil óptimo: Samozino (2012); desequilibrio: Jiménez-Reyes (2017).</p>
+      </details>
+      <button class="sm" style="margin-top:10px;width:100%" id="fvDemo">Ver ejemplo</button>
+    </div>
+  </section>
+
   <!-- ================= AJUSTES ================= -->
   <section id="v-set" class="hidden">
     <div class="card">
@@ -183,9 +282,17 @@
         3) Aquí aparece el <b>ajuste recomendado</b>: ponlo en el reloj en <b>Ajuste de vuelo</b>.</p>
     </div>
     <div class="card">
+      <div class="label" style="margin-bottom:8px">VALIDACIÓN · reloj vs referencia</div>
+      <div id="valid"></div>
+      <canvas id="ba" height="200" style="margin-top:10px"></canvas>
+      <p class="small" style="line-height:1.6;margin:8px 0 0">Gráfico de <b>Bland-Altman</b>: cada punto es un salto. Eje X = promedio de reloj y referencia (cm); eje Y = diferencia reloj − referencia (cm). Línea verde = sesgo; líneas amarillas = límites de acuerdo 95 %.
+      Para validar usa saltos hechos <b>después</b> de poner el ajuste en el reloj (no los mismos de la calibración).</p>
+    </div>
+    <div class="card">
       <div class="label" style="margin-bottom:8px">CÓMO SE CALCULA</div>
       <p class="small" style="line-height:1.6;margin:0">
         <b>Tiempo de vuelo</b>: tiempo en el aire, detectado porque en caída libre el acelerómetro marca ~0 g.<br>
+        <b>Despegue y aterrizaje</b>: se extrapola el flanco de la señal hasta la línea base del vuelo, para que no dependa de la forma de saltar de cada persona. Saltos con señal dudosa se descartan.<br>
         <b>Altura</b>: h = g · tv² / 8 (mismo principio que plataformas de contacto y My Jump).<br>
         <b>Ajuste de vuelo</b>: milisegundos que se suman al vuelo medido para corregir el desfase sistemático del sensor (se obtiene con la calibración).<br>
         <b>Caída</b>: cuánto bajó cada salto respecto al mejor de la sesión (indicador de fatiga). Verde &lt; mitad del corte, amarillo &lt; corte, rojo ≥ corte.</p>
@@ -199,9 +306,12 @@
 <nav class="tabs">
   <button data-v="live" class="on">● En vivo</button>
   <button data-v="hist">Historial</button>
+  <button data-v="fv">Perfil F-V</button>
   <button data-v="set">Ajustes</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="guide hidden" id="guide"><div class="g1" id="g1"></div><div class="g2" id="g2"></div>
+  <div class="small" style="position:absolute;bottom:40px">Toca para cerrar</div></div>
 
 <script>
 (() => {
@@ -222,6 +332,7 @@
   const zone = (loss, cut) => loss >= cut ? 'r' : (loss >= cut / 2 ? 'y' : 'g');
   const f2 = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(2);
   const f1 = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(1);
+  const numOrU = t => { const v = parseFloat(String(t || '').replace(',', '.')); return isNaN(v) || v < 0 ? undefined : v; };
   const f3 = v => (v == null || isNaN(v)) ? '—' : Number(v).toFixed(3);
   const save = () => { store.set('vbt_series', series); store.set('vbt_seen', [...seen].slice(-800)); store.set('vbt_last', lastId); store.set('vbt_cur', current); };
   const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2200); };
@@ -236,10 +347,13 @@
     $('v-live').classList.toggle('hidden', !linked || v !== 'live');
     $('v-hist').classList.toggle('hidden', !linked || v !== 'hist');
     $('v-set').classList.toggle('hidden', !linked || v !== 'set');
+    $('v-fv').classList.toggle('hidden', !linked || v !== 'fv');
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     document.querySelector('.tabs').classList.toggle('hidden', !linked);
     if (v === 'hist') renderHist();
-    if (v === 'set') { $('setCode').textContent = code; renderCalib(); }
+    if (v === 'fv') { fvDemo = false; fvEditing = false; $('fvDemo').textContent = 'Ver ejemplo'; fvInit(); renderFV();
+      if (!store.get('vbt_protSeen', false)) { $('fvProt').open = true; store.set('vbt_protSeen', true); } }
+    if (v === 'set') { $('setCode').textContent = code; renderCalib(); renderValid(); }
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => show(b.dataset.v));
 
@@ -270,6 +384,7 @@
       const prev = current && series[current];
       series[s] = { s: Number(s), t0: time, demo: !!d.demo, cut: Number(d.cut) || 20, hz: d.hz,
                     ex: prev ? prev.ex : ($('exIn').value || ''), kg: prev ? prev.kg : ($('kgIn').value || ''),
+                    load: numOrU($('loadIn').value),
                     reps: [], end: false };
     }
     const S = series[s];
@@ -281,15 +396,16 @@
       current = s;
       if (!S.reps.some(x => x.r === d.r)) {
         S.reps.push({ r: d.r, h: d.h, tv: d.tv, loss: d.loss, tipo: d.tipo || S.ex,
-                      tv0: d.tv0, aj: d.aj, hz: d.hz, v: d.v || 0, sg: Array.isArray(d.sg) ? d.sg : null, so: d.so, sl: d.sl });
+                      tv0: d.tv0, aj: d.aj, hz: d.hz, v: d.v || 0, q: d.q, sg: Array.isArray(d.sg) ? d.sg : null, so: d.so, sl: d.sl });
         S.reps.sort((a, b) => a.r - b.r);
         if (navigator.vibrate) { const z = zone(d.loss, S.cut); navigator.vibrate(z === 'r' ? [300, 120, 300, 120, 300] : z === 'y' ? [100, 80, 100] : 80); }
         flash = true;
       }
     }
-    if (d.t === 'end') { S.end = true; }
+    if (d.t === 'end') { S.end = true; if (S.load != null && isSJ(S.ex)) fvRestStart(); }
     save();
     renderLive();
+    if (view === 'fv' && !fvDemo) { fvDays(); renderPlan(); }
   }
   let flash = false;
 
@@ -329,6 +445,7 @@
     $('budgetTxt').textContent = S ? `Aviso de fatiga: ${Math.round(cut)}%` + (S.hz ? ` · sensor ${S.hz} Hz` : '') : 'Aviso de fatiga: —';
     if (S && document.activeElement !== $('exIn')) $('exIn').value = S.ex || '';
     if (S && document.activeElement !== $('kgIn')) $('kgIn').value = S.kg || '';
+    if (S && document.activeElement !== $('loadIn')) $('loadIn').value = S.load != null ? String(S.load).replace('.', ',') : '';
     renderBars($('bars'), reps, cut);
     const best = bestOf(reps);
     $('tbody').innerHTML = reps.slice().reverse().map(x => {
@@ -374,7 +491,7 @@
     for (let t = 0; t <= dur + 1e-6; t += 0.25) ctx.fillText(t.toFixed(2) + ' s', X(t * hz), H - 3);
     const t0 = x.tv0 != null ? x.tv0 : x.tv;
     $('curveTxt').innerHTML = `Vuelo medido <b>${f3(t0)} s</b>` + (x.aj ? ` · ajuste ${x.aj > 0 ? '+' : ''}${x.aj} ms → <b>${f3(x.tv)} s</b>` : '') +
-      ` · ${n} muestras a ${hz} Hz. Zona amarilla = tiempo en el aire detectado.`;
+      ` · ${n} muestras a ${hz} Hz` + (x.q != null ? ` · calidad de señal <b>${x.q}%</b>` : '') + `. Zona amarilla = tiempo en el aire detectado.`;
   }
 
   // ------------------------------------------------------------- calibración con referencia
@@ -391,12 +508,12 @@
   }
   function calibData() {
     const P = [];
-    Object.values(series).forEach(S => { if (S.demo) return; S.reps.forEach(x => { if (x.ref > 0 && (x.v || 0) >= 19) P.push({ x, ref: Number(x.ref), t0: rawTv(x) }); }); });
+    Object.values(series).forEach(S => { if (S.demo) return; S.reps.forEach(x => { if (x.ref > 0 && (x.v || 0) >= 20) P.push({ x, ref: Number(x.ref), t0: rawTv(x) }); }); });
     return P;
   }
   function renderCalib() {
     const P = calibData(), box = $('calib'); if (!box) return;
-    if (!P.length) { box.innerHTML = '<div class="small" style="line-height:1.5">Todavía no hay saltos con valor de referencia (solo cuentan los saltos medidos con el reloj v19 o superior).</div>'; return; }
+    if (!P.length) { box.innerHTML = '<div class="small" style="line-height:1.5">Todavía no hay saltos con valor de referencia (solo cuentan los saltos medidos con el reloj v20 o superior).</div>'; return; }
     const d = P.map(p => (tvFromH(p.ref) - p.t0) * 1000);               // ms que faltan (o sobran) al vuelo medido
     let rec = Math.round(mean(d) / 5) * 5; rec = Math.max(-60, Math.min(120, rec));
     const errNow = P.map(p => Number(p.x.h) - p.ref);
@@ -415,6 +532,272 @@
       <div class="kv"><span>Error absoluto con el ajuste</span><span>${f1(mean(errNew.map(Math.abs)))} cm</span></div>
       ${r != null ? `<div class="kv"><span>Correlación con la referencia (r)</span><span>${r.toFixed(2)}</span></div>` : ''}`;
   }
+
+  // ------------------------------------------------------------- validación (Bland-Altman)
+  function renderValid() {
+    const box = $('valid'), cv = $('ba'); if (!box) return;
+    const P = []; const who = new Set();
+    Object.values(series).forEach(S => { if (S.demo) return; S.reps.forEach(x => { if (x.ref > 0 && (x.v || 0) >= 20) { P.push({ w: Number(x.h), ref: Number(x.ref) }); who.add((S.kg || '—').trim().toLowerCase()); } }); });
+    const ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 300, H = 200;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (P.length < 3) { cv.classList.add('hidden'); box.innerHTML = '<div class="small" style="line-height:1.5">Se necesitan al menos 3 saltos con referencia (ideal 20 o más, de varias personas).</div>'; return; }
+    cv.classList.remove('hidden');
+    const dif = P.map(p => p.w - p.ref), avg = P.map(p => (p.w + p.ref) / 2);
+    const bias = mean(dif), s = sd(dif), lo = bias - 1.96 * s, hi = bias + 1.96 * s;
+    const r = pearson(P.map(p => p.w), P.map(p => p.ref)), mae = mean(dif.map(Math.abs));
+    const rp = pearson(avg, dif);     // ¿el error cambia con la altura?
+    const ok = Math.abs(bias) <= 1 && s <= 1.5 && r >= 0.9;
+    box.innerHTML = `
+      <div class="kv"><span>Saltos comparados</span><span>${P.length} · ${who.size} persona${who.size > 1 ? 's' : ''}</span></div>
+      <div class="kv"><span>Correlación (r)</span><span>${r != null ? r.toFixed(3) : '—'}</span></div>
+      <div class="kv"><span>Sesgo (reloj − ref.)</span><span>${bias >= 0 ? '+' : ''}${f1(bias)} cm</span></div>
+      <div class="kv"><span>Límites de acuerdo 95 %</span><span>${f1(lo)} a ${f1(hi)} cm</span></div>
+      <div class="kv"><span>Error absoluto medio</span><span>${f1(mae)} cm</span></div>
+      <div class="kv"><span>Error proporcional (r dif. vs altura)</span><span>${rp != null ? rp.toFixed(2) : '—'}</span></div>
+      <div class="small" style="margin-top:8px;line-height:1.5;color:${ok ? 'var(--green)' : 'var(--yellow)'}">${ok
+        ? 'Buen acuerdo: sesgo ≤ 1 cm, dispersión baja y r ≥ 0,90.'
+        : Math.abs(bias) > 1 ? 'Hay sesgo: aplica el ajuste recomendado en Calibración y repite con saltos nuevos.' : 'El sesgo es bajo pero la dispersión aún es alta: revisa el protocolo (reloj apretado, manos firmes en la cintura).'}</div>`;
+    // gráfico
+    const L = 34, B = 20, pw = W - L - 8, ph = H - B - 8;
+    const x0 = Math.min(...avg) - 2, x1 = Math.max(...avg) + 2, ym = Math.max(3, Math.ceil(Math.max(Math.abs(lo), Math.abs(hi), ...dif.map(Math.abs)) + 0.5));
+    const X = v => L + pw * (v - x0) / (x1 - x0), Y = v => 8 + ph * (1 - (v + ym) / (2 * ym));
+    ctx.font = '10px Inter, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
+    [-ym, 0, ym].forEach(v => { ctx.strokeStyle = '#2a2a30'; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); ctx.fillStyle = '#9a9aa2'; ctx.fillText((v > 0 ? '+' : '') + v, L - 4, Y(v)); });
+    const hl = (v, col, dash) => { ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + pw, Y(v)); ctx.stroke(); };
+    hl(bias, '#3cdc64', []); hl(lo, '#ffc828', [5, 4]); hl(hi, '#ffc828', [5, 4]); ctx.setLineDash([]);
+    ctx.fillStyle = '#ffffff'; P.forEach((p, i) => { ctx.beginPath(); ctx.arc(X(avg[i]), Y(dif[i]), 3, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#9a9aa2'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(x0.toFixed(0) + ' cm', L + 14, H - 4); ctx.fillText(x1.toFixed(0) + ' cm', L + pw - 14, H - 4);
+  }
+
+  // ------------------------------------------------------------- perfil fuerza-velocidad (Samozino)
+  let athletes = store.get('vbt_athletes', {});   // { nombre: {m, L, h90} }
+  let fvDemo = false;
+  const GF = 9.81;
+  const keyOf = n => (n || '').trim().toLowerCase();
+  const dayOf = S => new Date(S.s * 1000).toDateString();
+  function fvInit() {
+    const names = [...new Set(Object.values(series).filter(S => !S.demo && S.kg).map(S => S.kg.trim()))];
+    $('fvNames').innerHTML = names.map(n => `<option value="${n}">`).join('');
+    if (!$('fvName').value) $('fvName').value = (current && series[current] && series[current].kg) || names[0] || '';
+    fvLoadAthlete();
+  }
+  function fvLoadAthlete() {
+    const a = athletes[keyOf($('fvName').value)] || {};
+    $('fvM').value = a.m != null ? String(a.m).replace('.', ',') : '';
+    $('fvL').value = a.L != null ? String(a.L).replace('.', ',') : '';
+    $('fvH').value = a.h90 != null ? String(a.h90).replace('.', ',') : '';
+    if (a.sex) $('fvSex').value = a.sex;
+    if (a.bar != null) $('fvBar').value = String(a.bar).replace('.', ',');
+    renderPlan();
+    fvDays();
+  }
+  function fvSaveAthlete() {
+    const k = keyOf($('fvName').value); if (!k) return;
+    athletes[k] = { m: numOrU($('fvM').value), L: numOrU($('fvL').value), h90: numOrU($('fvH').value), sex: $('fvSex').value, bar: numOrU($('fvBar').value) };
+    store.set('vbt_athletes', athletes); renderFV(); renderPlan();
+  }
+  // Cargas sugeridas: % de la masa corporal, redondeadas a discos de 1,25 kg por lado
+  let fvEditing = false;
+  function athleteOk() { return numOrU($('fvM').value) > 0 && numOrU($('fvL').value) > 0 && numOrU($('fvH').value) > 0 && $('fvName').value.trim(); }
+  function renderAthlete() {
+    const ok = athleteOk(), show = ok && !fvEditing;
+    $('fvForm').classList.toggle('hidden', show); $('fvSum').classList.toggle('hidden', !show);
+    $('fvEdit').classList.toggle('hidden', !show); $('fvOk').classList.toggle('hidden', !ok || !fvEditing);
+    if (show) {
+      const hpo = numOrU($('fvL').value) - numOrU($('fvH').value);
+      $('fvSum').innerHTML = `<div style="font-weight:700;font-size:16px">${$('fvName').value.trim()}</div>
+        <div class="small" style="margin-top:2px">${$('fvSex').value === 'F' ? 'Mujer' : 'Hombre'} · ${f1(numOrU($('fvM').value))} kg · empuje (hPO) ${f1(hpo)} cm</div>`;
+    }
+  }
+  function renderProg(nDone, nTot, hasRes) {
+    const a = athleteOk();
+    $('fvProg').innerHTML = `
+      <div class="${a ? 'done' : 'now'}"><b>${a ? '✓' : '1'}</b>Atleta</div>
+      <div class="${nDone >= 4 ? 'done' : a ? 'now' : ''}"><b>${nTot ? nDone + '/' + nTot : '2'}</b>Cargas</div>
+      <div class="${hasRes ? 'done' : nDone >= 2 ? 'now' : ''}"><b>${hasRes ? '✓' : '3'}</b>Resultado</div>`;
+  }
+  function renderPlan() {
+    const m = numOrU($('fvM').value), bar = numOrU($('fvBar').value) ?? 20, box = $('fvPlan');
+    renderAthlete();
+    if (!(m > 0)) { box.innerHTML = '<div class="small">Primero completa el <b>paso 1</b>.</div>'; renderProg(0, 0, false); return; }
+    const pcts = $('fvSex').value === 'F' ? [0, 20, 30, 40, 50, 60] : [0, 20, 40, 60, 80, 100];
+    const today = new Date().toDateString(), k = keyOf($('fvName').value), done = {};
+    Object.values(series).forEach(S => { if (!S.demo && S.reps.length && keyOf(S.kg) === k && dayOf(S) === today && isSJ(S.ex)) {
+      const L = S.load || 0; done[L] = Math.max(done[L] || 0, bestOf(S.reps)); } });
+    const sel = numOrU($('loadIn').value), kgTxt = v => String(v).replace('.', ',');
+    let nextShown = false, nDone = 0;
+    box.innerHTML = pcts.map(p => {
+      const goal = m * p / 100; let kg, how;
+      if (p === 0) { kg = 0; how = 'Sin carga · palo de escoba'; }
+      else if (goal < bar * 0.8) { kg = Math.round(goal * 2) / 2; how = 'Barra liviana o mancuernas'; }
+      else { const side = Math.max(0, Math.round((goal - bar) / 2 / 1.25) * 1.25); kg = bar + 2 * side; how = side ? `Barra + ${kgTxt(side)} kg por lado` : 'Barra sola'; }
+      const hit = Object.keys(done).find(L => Math.abs(L - kg) < 0.01);
+      if (hit != null) nDone++;
+      const isNext = hit == null && !nextShown; if (isNext) nextShown = true;
+      return `<div class="ld${sel != null && Math.abs(sel - kg) < 0.01 ? ' sel' : ''}${isNext ? ' next' : ''}" data-kg="${kg}">
+        <div class="num kg">${kgTxt(kg)}<span class="small" style="font-style:normal"> kg</span></div>
+        <div><div style="font-weight:600;font-size:14px">${p}% del peso${isNext ? '<span class="tag">SIGUIENTE</span>' : ''}</div><div class="small">${how}</div></div>
+        <div class="ok">${hit != null ? '✓ ' + f1(done[hit]) + ' cm' : ''}</div></div>`;
+    }).join('');
+    renderProg(nDone, pcts.length, nDone >= 2);
+    box.querySelectorAll('.ld').forEach(el => el.onclick = () => {
+      const kg = Number(el.dataset.kg), name = $('fvName').value.trim();
+      $('loadIn').value = kgTxt(kg);
+      if (name) $('kgIn').value = name;
+      const S = current && series[current];
+      if (S && !S.reps.length) { S.load = kg; if (name) S.kg = name; save(); }
+      renderPlan();
+      toast(`${kgTxt(kg)} kg lista · inicia la sesión SJ en el reloj`);
+    });
+  }
+  function fvSeries() {
+    const k = keyOf($('fvName').value), want = $('fvType').value;
+    return Object.values(series).filter(S => !S.demo && S.reps.length && keyOf(S.kg) === k && (want === 'SJ') === isSJ(S.ex));
+  }
+  function fvDays() {
+    const byDay = {};
+    fvSeries().forEach(S => { const d = dayOf(S); (byDay[d] = byDay[d] || []).push(S); });
+    const days = Object.keys(byDay).filter(d => byDay[d].some(S => S.load > 0))
+      .sort((a, b) => new Date(b) - new Date(a));
+    const prev = $('fvDay').value;
+    $('fvDay').innerHTML = days.length ? days.map(d => `<option value="${d}">${new Date(d).toLocaleDateString("es-CL", { day: "2-digit", month: "short" })}</option>`).join('')
+      : '<option value="">Sin sesiones con carga</option>';
+    if (days.includes(prev)) $('fvDay').value = prev;
+    renderFV();
+  }
+  function hJump(F0, S, hpo) {               // altura sin carga predicha por el modelo (m)
+    const d = S * S / 4 + 2 * (F0 - GF) / hpo; if (d < 0) return 0;
+    const v = hpo * (S / 2 + Math.sqrt(d)); return v > 0 ? v * v / (2 * GF) : 0;
+  }
+  function sfvOpt(Pmax, hpo) {               // pendiente óptima: máxima altura con la misma Pmax
+    const f = S => -hJump(2 * Math.sqrt(-Pmax * S), S, hpo);
+    let a = Math.log(0.5), b = Math.log(300); const r = (Math.sqrt(5) - 1) / 2;
+    for (let i = 0; i < 100; i++) { const c = b - r * (b - a), d = a + r * (b - a); if (f(-Math.exp(c)) < f(-Math.exp(d))) b = d; else a = c; }
+    return -Math.exp((a + b) / 2);
+  }
+  function fvData() {
+    if (fvDemo) return { m: 75, hpo: 0.40, pts: [[0, 32.0], [19, 24.5], [38, 18.6], [56, 14.0], [75, 10.4]] };
+    const a = athletes[keyOf($('fvName').value)] || {};
+    const hpo = a.L > 0 && a.h90 > 0 ? (a.L - a.h90) / 100 : null;
+    const day = $('fvDay').value, best = {};
+    fvSeries().filter(S => dayOf(S) === day).forEach(S => {
+      const L = S.load != null ? S.load : 0, h = bestOf(S.reps);
+      if (best[L] == null || h > best[L]) best[L] = h;
+    });
+    return { m: a.m, hpo, pts: Object.keys(best).map(Number).sort((x, y) => x - y).map(L => [L, best[L]]) };
+  }
+  function renderFV() {
+    const D = fvData(), res = $('fvRes'), tb = $('fvTable'), cv = $('fvChart');
+    $('fvHpo').innerHTML = D.hpo && !fvDemo ? `Distancia de empuje (hPO): <b>${f1(D.hpo * 100)} cm</b>` : '';
+    const ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 300, H = 250;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const msg = t => { res.innerHTML = `<div class="small" style="line-height:1.5">${t}</div>`; tb.innerHTML = ''; $('fvMore').innerHTML = ''; };
+    if (!(D.m > 0) || !D.hpo) return msg('Completa el <b>paso 1</b> (peso, largo de pierna y altura a 90°).');
+    if (D.pts.length < 2) return msg('Aparece cuando saltes con <b>al menos 2 cargas</b> (ideal 4 o más).');
+    const P = D.pts.map(([L, h]) => { const hm = h / 100, F = (D.m + L) * GF * (hm / D.hpo + 1) / D.m, v = Math.sqrt(2 * GF * hm) / 2; return { L, h, F, v, P: F * v }; });
+    const n = P.length, mv = mean(P.map(p => p.v)), mf = mean(P.map(p => p.F));
+    let sxy = 0, sxx = 0; P.forEach(p => { sxy += (p.v - mv) * (p.F - mf); sxx += (p.v - mv) ** 2; });
+    const S = sxx ? sxy / sxx : 0, F0 = mf - S * mv, r = pearson(P.map(p => p.v), P.map(p => p.F)), r2 = r != null ? r * r : null;
+    tb.innerHTML = `<table><thead><tr><th>Carga kg</th><th>% masa</th><th>Altura cm</th><th>F N/kg</th><th>v m/s</th><th>P W/kg</th></tr></thead><tbody>
+      ${P.map(p => `<tr><td>${f1(p.L)}</td><td>${Math.round(p.L / D.m * 100)}%</td><td><b>${f1(p.h)}</b></td><td>${f1(p.F)}</td><td>${f2(p.v)}</td><td>${f1(p.P)}</td></tr>`).join('')}</tbody></table>`;
+    if (!(S < 0) || F0 <= 0) return msg('La fuerza no baja al aumentar la velocidad: revisa las cargas escritas o repite saltos (cada carga debe saltar menos que la anterior).');
+    const V0 = -F0 / S, Pmax = F0 * V0 / 4, So = sfvOpt(Pmax, D.hpo), ratio = S / So * 100, imb = Math.abs(100 - ratio);
+    const F0o = 2 * Math.sqrt(-Pmax * So), V0o = -F0o / So;
+    // gráfico
+    const L = 40, B = 30, pw = W - L - 10, ph = H - B - 10;
+    const xm = Math.max(V0, V0o) * 1.05, ym = Math.max(F0, F0o) * 1.05;
+    const X = v => L + pw * v / xm, Y = f => 10 + ph * (1 - f / ym);
+    ctx.font = '10px Inter, sans-serif'; ctx.fillStyle = '#9a9aa2'; ctx.strokeStyle = '#222228'; ctx.lineWidth = 1;
+    const stepF = ym > 60 ? 20 : 10, stepV = xm > 4 ? 1 : 0.5;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let f = 0; f <= ym; f += stepF) { ctx.beginPath(); ctx.moveTo(L, Y(f)); ctx.lineTo(L + pw, Y(f)); ctx.stroke(); ctx.fillText(f, L - 4, Y(f)); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    for (let v = 0; v <= xm + 1e-9; v += stepV) { ctx.beginPath(); ctx.moveTo(X(v), 10); ctx.lineTo(X(v), 10 + ph); ctx.stroke(); ctx.fillText(v.toFixed(1), X(v), H - 16); }
+    ctx.fillText('Velocidad (m/s)', L + pw / 2, H - 2);
+    ctx.save(); ctx.translate(10, 10 + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('Fuerza (N/kg)', 0, 0); ctx.restore();
+    ctx.strokeStyle = '#9a9aa2'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(F0o)); ctx.lineTo(X(V0o), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#3cdc64'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(F0)); ctx.lineTo(X(V0), Y(0)); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; P.forEach(p => { ctx.beginPath(); ctx.arc(X(p.v), Y(p.F), 4.5, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#3cdc64'; ctx.textAlign = 'left'; ctx.font = '600 11px Inter, sans-serif';
+    ctx.fillText('F0 ' + f1(F0), X(0) + 5, Y(F0) - 6); ctx.textAlign = 'right'; ctx.fillText('V0 ' + f2(V0), X(V0) - 4, Y(0) - 6);
+    // resultados
+    const cls = ratio < 60 ? ['Déficit de fuerza alto', 'var(--red)'] : ratio < 90 ? ['Déficit de fuerza leve', 'var(--yellow)']
+      : ratio <= 110 ? ['Perfil equilibrado', 'var(--green)'] : ratio <= 140 ? ['Déficit de velocidad leve', 'var(--yellow)'] : ['Déficit de velocidad alto', 'var(--red)'];
+    const advice = ratio < 90 ? 'Le falta fuerza: priorizar cargas altas.' : ratio > 110 ? 'Le falta velocidad: priorizar cargas ligeras a máxima velocidad.' : 'Fuerza y velocidad bien balanceadas: trabajo mixto.';
+    res.innerHTML = `
+      ${fvDemo ? '<div class="small" style="color:var(--yellow);margin-bottom:6px">EJEMPLO con datos simulados</div>' : ''}
+      <div class="row3" style="margin-top:0;border-top:0;padding-top:0">
+        <div><div class="v num">${f1(F0)}</div><div class="label">Fuerza máx. (N/kg)</div></div>
+        <div><div class="v num">${f2(V0)}</div><div class="label">Velocidad máx. (m/s)</div></div>
+        <div><div class="v num">${f1(Pmax)}</div><div class="label">Potencia máx. (W/kg)</div></div></div>
+      <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--card2);line-height:1.5">
+        <b style="color:${cls[1]}">${cls[0]}</b><div class="small" style="margin-top:2px">${advice}${n < 4 ? ' (Con menos de 4 cargas el resultado es poco confiable.)' : ''}</div></div>`;
+    $('fvMore').innerHTML = `
+      <div class="kv"><span>Fuerza · potencia (absolutas)</span><span>${Math.round(F0 * D.m)} N · ${Math.round(Pmax * D.m)} W</span></div>
+      <div class="kv"><span>Pendiente real · óptima</span><span>${f2(S)} · ${f2(So)}</span></div>
+      <div class="kv"><span>Respecto al óptimo</span><span>${Math.round(ratio)}% (desequilibrio ${Math.round(imb)}%)</span></div>
+      <div class="kv"><span>Ajuste de la recta (R²)</span><span>${r2 != null ? r2.toFixed(3) : '—'} · ${n} cargas</span></div>
+      <div class="small" style="margin-top:6px">Gráfico: ● cada carga (mejor salto) · línea verde = perfil del atleta · punteada = perfil óptimo.</div>`;
+  }
+  ['fvM', 'fvL', 'fvH', 'fvBar'].forEach(id => $(id).oninput = fvSaveAthlete);
+  $('fvSex').onchange = fvSaveAthlete;
+  // --- protocolo: tocar para tachar
+  document.querySelectorAll('ol.prot li').forEach(li => li.onclick = () => li.classList.toggle('chk'));
+
+  // --- descanso entre cargas (2 min, automático al terminar una sesión con carga)
+  let restT = null, restEnd = 0;
+  function fvRestStart(sec = 120) {
+    restEnd = Date.now() + sec * 1000; clearInterval(restT); restT = setInterval(restTick, 250); restTick();
+  }
+  function restTick() {
+    const box = $('fvRest'), left = Math.max(0, Math.round((restEnd - Date.now()) / 1000));
+    const nx = document.querySelector('.ld.next'), nxt = nx ? nx.querySelector('.kg').textContent.replace(/\s+/g, ' ') : '';
+    box.classList.remove('hidden');
+    if (left > 0) {
+      box.innerHTML = `<div class="num t">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</div>
+        <div style="flex:1"><div style="font-weight:700">Descanso</div><div class="small">${nxt ? 'Siguiente: <b>' + nxt + '</b> · prepara la carga' : 'Prepara la siguiente carga'}</div></div>
+        <button class="sm" id="restSkip">Saltar</button>`;
+    } else {
+      clearInterval(restT);
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+      box.innerHTML = `<div class="num t" style="color:var(--green)">¡Ya!</div><div style="flex:1"><div style="font-weight:700">Descanso listo</div>
+        <div class="small">Toca la siguiente carga e inicia la sesión en el reloj.</div></div><button class="sm" id="restSkip">OK</button>`;
+    }
+    $('restSkip').onclick = () => { clearInterval(restT); box.classList.add('hidden'); };
+  }
+
+  // --- guía del salto: cuenta regresiva con vibración
+  let gT = [];
+  function guideStop() { gT.forEach(clearTimeout); gT = []; $('guide').classList.add('hidden'); }
+  $('guide').onclick = guideStop;
+  $('fvGuide').onclick = () => {
+    const G = $('guide'), seq = [
+      [0, 'De pie', 'Barra o escoba en los hombros · quieto', 0],
+      [2000, 'Baja a 90°', 'Lento y controlado hasta el cajón', 60],
+      [4500, 'Quieto 2', 'Sin moverte', 60],
+      [5500, 'Quieto 1', 'Sin rebote', 60],
+      [6500, '¡SALTA!', 'Máximo · piernas estiradas en el aire', 400],
+      [8500, 'Cae estirado', 'Puntas de los pies · luego amortigua', 0],
+      [10500, null]];
+    guideStop(); G.classList.remove('hidden');
+    seq.forEach(([t, a, b, v]) => gT.push(setTimeout(() => {
+      if (a == null) return guideStop();
+      $('g1').textContent = a; $('g2').textContent = b; G.classList.toggle('go', a === '¡SALTA!');
+      if (v && navigator.vibrate) navigator.vibrate(v);
+    }, t)));
+  };
+
+  $('fvEdit').onclick = () => { fvEditing = true; renderAthlete(); };
+  $('fvOk').onclick = () => { fvEditing = false; renderAthlete(); };
+  $('fvName').oninput = () => renderAthlete();
+  $('fvProt').ontoggle = () => { $('fvProtHint').textContent = $('fvProt').open ? 'ocultar' : 'ver'; };
+  $('fvName').onchange = fvLoadAthlete;
+  $('fvType').onchange = fvDays;
+  $('fvDay').onchange = renderFV;
+  $('fvDemo').onclick = () => { fvDemo = !fvDemo; $('fvDemo').textContent = fvDemo ? 'Volver a mis datos' : 'Ver ejemplo'; renderFV(); };
 
   // ------------------------------------------------------------- EUR = CMJ / SJ
   const isSJ = t => /SJ|SQUAT/i.test(t || '');
@@ -448,6 +831,7 @@
 
   // ejercicio y carga de la serie actual
   $('exIn').oninput = () => { if (current && series[current]) { series[current].ex = $('exIn').value; save(); } };
+  $('loadIn').oninput = () => { if (current && series[current]) { series[current].load = numOrU($('loadIn').value); save(); } };
   $('kgIn').oninput = () => { if (current && series[current]) { series[current].kg = $('kgIn').value; save(); renderEUR(); } };
 
   // ---------------------------------------------------------- historial
@@ -461,7 +845,7 @@
       const best = bestOf(S.reps), lastL = S.reps[S.reps.length - 1].loss;
       return `<div class="hist-item" data-s="${S.s}">
         <span class="z" style="width:12px;height:12px;background:${COLORS[zone(lastL, S.cut)]}"></span>
-        <div><div style="font-weight:600">${S.ex || 'CMJ'}${S.kg ? ' · ' + S.kg : ''}${S.demo ? '<span class="demo-tag">DEMO</span>' : ''}</div>
+        <div><div style="font-weight:600">${S.ex || 'CMJ'}${S.kg ? ' · ' + S.kg : ''}${S.load > 0 ? ' · +' + f1(S.load) + ' kg' : ''}${S.demo ? '<span class="demo-tag">DEMO</span>' : ''}</div>
         <div class="small">${fmtDate(S.s)} · ${S.reps.length} saltos · −${Math.round(lastL)}%</div></div>
         <div class="v num">${f1(best)}<div class="small" style="font-style:normal;font-weight:500">mejor (cm)</div></div></div>`;
     }).join('');
@@ -476,6 +860,8 @@
     box.innerHTML = `<div class="flex"><div><div style="font-weight:700">${S.ex || 'CMJ'}${S.kg ? ' · ' + S.kg : ''}</div>
       <div class="small">${fmtDate(S.s)} · corte ${Math.round(S.cut)}%</div></div>
       <button class="sm danger" style="margin-left:auto" id="delS">Borrar</button></div>
+      <div style="margin-top:10px"><div class="label" style="margin-bottom:6px">Carga extra de esta sesión (kg)</div>
+        <input id="dLoad" inputmode="decimal" placeholder="0 = sin carga" value="${S.load != null ? String(S.load).replace('.', ',') : ''}"></div>
       <div style="height:30px"></div><div class="bars" id="dBars"></div><div style="height:26px"></div>
       <table><thead><tr><th>Salto</th><th>Altura cm</th><th>Vuelo s</th><th>Caída</th><th>Ref cm</th></tr></thead><tbody>
       ${S.reps.map((x, i) => `<tr><td>${x.r}</td><td><b>${f1(x.h)}</b></td><td>${f3(x.tv)}</td><td>${Math.round(x.loss)}%</td>
@@ -486,6 +872,7 @@
       const v = parseFloat(inp.value.replace(',', '.'));
       S.reps[inp.dataset.i].ref = v > 0 ? v : undefined; save(); toast(v > 0 ? 'Referencia guardada' : 'Referencia borrada');
     });
+    $('dLoad').onchange = () => { S.load = numOrU($('dLoad').value); save(); renderHist(); toast('Carga guardada'); };
     renderBars($('dBars'), S.reps, S.cut);
     $('delS').onclick = () => { if ($('delS').dataset.ok) { delete series[s]; if (current === s) current = null; save(); renderHist(); renderLive(); toast('Serie borrada'); } else { $('delS').dataset.ok = 1; $('delS').textContent = '¿Seguro?'; } };
     box.scrollIntoView({ behavior: 'smooth' });
@@ -493,10 +880,10 @@
 
   // CSV para Excel (separador ; y coma decimal, formato Chile)
   $('btnCsv').onclick = () => {
-    const rows = [['Fecha', 'Hora', 'Ejercicio', 'Atleta', 'Serie', 'Demo', 'Corte_%', 'Hz', 'Salto', 'Altura_cm', 'Vuelo_s', 'Caida_%', 'EUR_dia', 'Vuelo_medido_s', 'Ajuste_ms', 'Ref_cm', 'Curva_g', 'Despegue_muestra', 'Aterrizaje_muestra']];
+    const rows = [['Fecha', 'Hora', 'Ejercicio', 'Atleta', 'Carga_kg', 'Serie', 'Demo', 'Corte_%', 'Hz', 'Salto', 'Altura_cm', 'Vuelo_s', 'Caida_%', 'EUR_dia', 'Vuelo_medido_s', 'Ajuste_ms', 'Ref_cm', 'Curva_g', 'Despegue_muestra', 'Aterrizaje_muestra']];
     sortedSeries().reverse().forEach(S => {
       const d = new Date(S.s * 1000);
-      S.reps.forEach(x => rows.push([d.toLocaleDateString('es-CL'), d.toLocaleTimeString('es-CL'), S.ex || '', S.kg || '', S.s, S.demo ? 'si' : 'no', S.cut, S.hz || '', x.r,
+      S.reps.forEach(x => rows.push([d.toLocaleDateString('es-CL'), d.toLocaleTimeString('es-CL'), S.ex || '', S.kg || '', S.load != null ? S.load : '', S.s, S.demo ? 'si' : 'no', S.cut, S.hz || '', x.r,
         f1(x.h), f3(x.tv), Number(x.loss).toFixed(1), (eurFor(S.kg, d.toDateString()).eur || '') && eurFor(S.kg, d.toDateString()).eur.toFixed(2),
         f3(rawTv(x)), x.aj != null ? x.aj : '', x.ref ? f1(x.ref) : '', x.sg ? x.sg.map(v => (v / 100).toFixed(2)).join(' ') : '',
         x.so != null ? Number(x.so).toFixed(2) : '', x.sl != null ? Number(x.sl).toFixed(2) : ''].map(v => String(v).replace(/\./g, ','))));
