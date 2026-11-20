@@ -94,6 +94,9 @@
   ol.prot li { margin-bottom: 6px; } ol.prot li::marker { color: var(--green); font-weight: 700; }
   details > summary::-webkit-details-marker { display: none; }
   .ld.next { border-color: var(--yellow); }
+  .seg { display: flex; gap: 4px; margin-top: 12px; background: var(--card2); border-radius: 12px; padding: 4px; }
+  .seg button { flex: 1; padding: 10px 4px; font-size: 13px; background: none; color: var(--mut); border-radius: 9px; }
+  .seg button.on { background: var(--green); color: #000; }
   ol.prot li { cursor: pointer; } ol.prot li.chk { color: var(--mut); text-decoration: line-through; } ol.prot li.chk::marker { content: '✓ '; }
   .rest { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: rgba(255,200,40,.1); border: 1px solid var(--yellow); margin-bottom: 10px; }
   .rest .t { font-size: 30px; color: var(--yellow); min-width: 78px; }
@@ -198,7 +201,8 @@
   <section id="v-fv" class="hidden">
     <div class="card">
       <div style="font-weight:800;font-size:18px">Perfil fuerza-velocidad</div>
-      <div class="small" style="margin-top:2px">SJ con cargas progresivas · método de Samozino</div>
+      <div class="small" style="margin-top:2px" id="fvSub">SJ con cargas progresivas · método de Samozino</div>
+      <div class="seg" id="fvSeg"><button data-t="SJ" class="on">Squat Jump (SJ)</button><button data-t="CMJ">CMJ</button></div>
       <div class="prog" id="fvProg"></div>
     </div>
 
@@ -207,9 +211,9 @@
         <summary class="step" style="margin:0;list-style:none"><span>i</span>Protocolo<em class="small" style="margin-left:auto;font-style:normal" id="fvProtHint">ver</em></summary>
         <ol class="prot">
           <li><b>Calentamiento</b> 5–10 min y 2–3 saltos de práctica.</li>
-          <li><b>Reloj</b> en la muñeca de siempre, bien apretado. Menú → <b>Tipo de salto: SJ</b>.</li>
+          <li><b>Reloj</b> en la muñeca de siempre, bien apretado. Menú → <b>Tipo de salto: <span class="fvT">SJ</span></b>.</li>
           <li><b>Posición</b>: barra (o escoba) en los hombros, manos fijas. Baja a <b>90°</b> de rodilla (cajón de tope).</li>
-          <li><b>Quieto 2 s</b> abajo y salta al máximo <b>sin rebote</b>.</li>
+          <li id="fvP4"><b>Quieto 2 s</b> abajo y salta al máximo <b>sin rebote</b>.</li>
           <li><b>Caída</b> con las piernas estiradas y luego amortigua.</li>
           <li><b>2–3 saltos</b> por carga · <b>2 min</b> de pausa entre cargas.</li>
           <li>Sube de carga en orden. <b>Para</b> si el salto baja de ~10 cm o se pierde la técnica (mínimo 4 cargas).</li>
@@ -351,7 +355,7 @@
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     document.querySelector('.tabs').classList.toggle('hidden', !linked);
     if (v === 'hist') renderHist();
-    if (v === 'fv') { fvDemo = false; fvEditing = false; $('fvDemo').textContent = 'Ver ejemplo'; fvInit(); renderFV();
+    if (v === 'fv') { $('fvType').value = store.get('vbt_fvType', 'SJ'); fvDemo = false; fvEditing = false; $('fvDemo').textContent = 'Ver ejemplo'; fvInit(); fvSetType($('fvType').value);
       if (!store.get('vbt_protSeen', false)) { $('fvProt').open = true; store.set('vbt_protSeen', true); } }
     if (v === 'set') { $('setCode').textContent = code; renderCalib(); renderValid(); }
   }
@@ -402,7 +406,7 @@
         flash = true;
       }
     }
-    if (d.t === 'end') { S.end = true; if (S.load != null && isSJ(S.ex)) fvRestStart(); }
+    if (d.t === 'end') { S.end = true; if (S.load != null && isType(S.ex)) fvRestStart(); }
     save();
     renderLive();
     if (view === 'fv' && !fvDemo) { fvDays(); renderPlan(); }
@@ -623,7 +627,7 @@
     if (!(m > 0)) { box.innerHTML = '<div class="small">Primero completa el <b>paso 1</b>.</div>'; renderProg(0, 0, false); return; }
     const pcts = $('fvSex').value === 'F' ? [0, 20, 30, 40, 50, 60] : [0, 20, 40, 60, 80, 100];
     const today = new Date().toDateString(), k = keyOf($('fvName').value), done = {};
-    Object.values(series).forEach(S => { if (!S.demo && S.reps.length && keyOf(S.kg) === k && dayOf(S) === today && isSJ(S.ex)) {
+    Object.values(series).forEach(S => { if (!S.demo && S.reps.length && keyOf(S.kg) === k && dayOf(S) === today && isType(S.ex)) {
       const L = S.load || 0; done[L] = Math.max(done[L] || 0, bestOf(S.reps)); } });
     const sel = numOrU($('loadIn').value), kgTxt = v => String(v).replace('.', ',');
     let nextShown = false, nDone = 0;
@@ -648,7 +652,7 @@
       const S = current && series[current];
       if (S && !S.reps.length) { S.load = kg; if (name) S.kg = name; save(); }
       renderPlan();
-      toast(`${kgTxt(kg)} kg lista · inicia la sesión SJ en el reloj`);
+      toast(`${kgTxt(kg)} kg lista · inicia la sesión ${fvT()} en el reloj`);
     });
   }
   function fvSeries() {
@@ -774,7 +778,13 @@
   function guideStop() { gT.forEach(clearTimeout); gT = []; $('guide').classList.add('hidden'); }
   $('guide').onclick = guideStop;
   $('fvGuide').onclick = () => {
-    const G = $('guide'), seq = [
+    const G = $('guide'), seq = fvT() === 'CMJ' ? [
+      [0, 'De pie', 'Barra o escoba en los hombros · quieto', 0],
+      [2500, 'Prepárate', 'Baja hasta ~90° y sube sin pausa', 60],
+      [3500, '3', '', 60], [4300, '2', '', 60], [5100, '1', '', 60],
+      [5900, '¡BAJA Y SALTA!', 'Rápido · sin pausa abajo · al máximo', 400],
+      [8000, 'Cae estirado', 'Puntas de los pies · luego amortigua', 0],
+      [10000, null]] : [
       [0, 'De pie', 'Barra o escoba en los hombros · quieto', 0],
       [2000, 'Baja a 90°', 'Lento y controlado hasta el cajón', 60],
       [4500, 'Quieto 2', 'Sin moverte', 60],
@@ -785,7 +795,7 @@
     guideStop(); G.classList.remove('hidden');
     seq.forEach(([t, a, b, v]) => gT.push(setTimeout(() => {
       if (a == null) return guideStop();
-      $('g1').textContent = a; $('g2').textContent = b; G.classList.toggle('go', a === '¡SALTA!');
+      $('g1').textContent = a; $('g2').textContent = b; G.classList.toggle('go', /SALTA/.test(a));
       if (v && navigator.vibrate) navigator.vibrate(v);
     }, t)));
   };
@@ -795,12 +805,25 @@
   $('fvName').oninput = () => renderAthlete();
   $('fvProt').ontoggle = () => { $('fvProtHint').textContent = $('fvProt').open ? 'ocultar' : 'ver'; };
   $('fvName').onchange = fvLoadAthlete;
-  $('fvType').onchange = fvDays;
+  $('fvType').onchange = () => fvSetType($('fvType').value);
+  document.querySelectorAll('#fvSeg button').forEach(b => b.onclick = () => fvSetType(b.dataset.t));
   $('fvDay').onchange = renderFV;
   $('fvDemo').onclick = () => { fvDemo = !fvDemo; $('fvDemo').textContent = fvDemo ? 'Volver a mis datos' : 'Ver ejemplo'; renderFV(); };
 
   // ------------------------------------------------------------- EUR = CMJ / SJ
   const isSJ = t => /SJ|SQUAT/i.test(t || '');
+  // tipo de salto del perfil (SJ / CMJ)
+  function fvT() { return $('fvType').value; }
+  function isType(ex) { return (fvT() === 'SJ') === isSJ(ex); }
+  function fvSetType(t) {
+    $('fvType').value = t; store.set('vbt_fvType', t);
+    document.querySelectorAll('#fvSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    document.querySelectorAll('.fvT').forEach(e => e.textContent = t);
+    $('fvSub').textContent = (t === 'SJ' ? 'SJ' : 'CMJ') + ' con cargas progresivas · método de ' + (t === 'SJ' ? 'Samozino (2008)' : 'Jiménez-Reyes (2017)');
+    $('fvP4').innerHTML = t === 'SJ' ? '<b>Quieto 2 s</b> abajo y salta al máximo <b>sin rebote</b>.'
+      : 'Desde de pie, <b>baja hasta ~90°</b> (rozar el cajón) y <b>sube sin pausa</b>, al máximo. Siempre la misma profundidad.';
+    fvDays(); renderPlan();
+  }
   function eurFor(athlete, day) {
     let cmj = 0, sj = 0;
     Object.values(series).forEach(S => {
