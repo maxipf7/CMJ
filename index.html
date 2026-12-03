@@ -77,6 +77,15 @@
   .kv { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #1d1d22; font-size: 14px; }
   .kv:last-child { border-bottom: 0; }
   .kv span:first-child { color: var(--mut); }
+  .ath { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; }
+  .ath .av { width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: #000; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+  .sheet { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; }
+  .sheet .box { background: #121216; width: 100%; max-width: 560px; margin: 0 auto; border-radius: 20px 20px 0 0; padding: 18px 16px 28px; max-height: 88vh; overflow-y: auto; }
+  .arow { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; cursor: pointer; }
+  .arow.sel { border-color: var(--green); background: rgba(60,220,100,.08); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chips button { padding: 7px 12px; font-size: 13px; border-radius: 99px; background: var(--card2); color: var(--txt); }
+  .chips button.on { background: var(--green); color: #000; }
   .step { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; margin-bottom: 12px; }
   .step span { width: 26px; height: 26px; border-radius: 99px; background: var(--green); color: #000; display: grid; place-items: center; font-size: 14px; }
   .ld { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; cursor: pointer; }
@@ -115,6 +124,14 @@
     <span class="status"><span class="dot" id="dot"></span><span id="stxt">Sin enlace</span></span>
   </h1>
 
+  <div class="ath hidden" id="athBar">
+    <div class="av" id="athAv">?</div>
+    <div style="flex:1;min-width:0"><div class="small">Atleta evaluado</div>
+      <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="athName">Sin atleta</div>
+      <div class="small" id="athInfo"></div></div>
+    <button class="sm" id="athBtn">Cambiar</button>
+  </div>
+
   <!-- ================= ENLACE ================= -->
   <section id="v-link" class="hidden">
     <div class="card">
@@ -143,6 +160,18 @@
       </div>
     </div>
 
+    <div class="card" id="varCard">
+      <div class="label" style="margin-bottom:10px">VARIABLES DEL SALTO · último salto</div>
+      <div class="row3" style="margin-top:0;border-top:0;padding-top:0">
+        <div><div class="v num" id="vTo">—</div><div class="label">Vel. despegue (m/s)</div></div>
+        <div><div class="v num" id="vF">—</div><div class="label">Fuerza media (N/kg)</div></div>
+        <div><div class="v num" id="vP">—</div><div class="label">Potencia media (W/kg)</div></div>
+      </div>
+      <div class="kv" style="margin-top:10px"><span>Fuerza · potencia media (absolutas)</span><span id="vAbs">—</span></div>
+      <div class="kv"><span>Potencia pico estimada (Sayers)</span><span id="vSay">—</span></div>
+      <div class="small" id="vMsg" style="margin-top:8px;line-height:1.5"></div>
+    </div>
+
     <div class="card" id="curveCard">
       <div class="label" style="margin-bottom:8px">CURVA DEL ÚLTIMO SALTO · aceleración (g)</div>
       <canvas id="curve" height="170"></canvas>
@@ -160,13 +189,12 @@
     </div>
 
     <div class="card">
-      <div class="grid2">
-        <div><div class="label" style="margin-bottom:6px">Tipo de salto</div>
+      <div>
+        <div><div class="label" style="margin-bottom:6px">Tipo de salto (lo elige el reloj)</div>
           <input id="exIn" list="exList" placeholder="CMJ">
           <datalist id="exList"><option>CMJ</option><option>CMJ con brazos</option><option>Squat jump</option><option>Drop jump</option></datalist>
         </div>
-        <div><div class="label" style="margin-bottom:6px">Atleta</div>
-          <input id="kgIn" placeholder="Nombre"></div>
+        <input id="kgIn" type="hidden">
       </div>
       <div style="margin-top:10px"><div class="label" style="margin-bottom:6px">Carga extra (kg) · para el perfil fuerza-velocidad</div>
         <input id="loadIn" inputmode="decimal" placeholder="0 = sin carga (barra + discos)"></div>
@@ -192,6 +220,7 @@
         <div class="label">SESIONES GUARDADAS EN ESTE CELULAR</div>
         <button class="sm" style="margin-left:auto" id="btnCsv">Exportar CSV</button>
       </div>
+      <div class="chips" id="histChips"></div>
       <div id="histList"></div>
     </div>
     <div class="card hidden" id="histDetail"></div>
@@ -298,6 +327,7 @@
         <b>Tiempo de vuelo</b>: tiempo en el aire, detectado porque en caída libre el acelerómetro marca ~0 g.<br>
         <b>Despegue y aterrizaje</b>: se extrapola el flanco de la señal hasta la línea base del vuelo, para que no dependa de la forma de saltar de cada persona. Saltos con señal dudosa se descartan.<br>
         <b>Altura</b>: h = g · tv² / 8 (mismo principio que plataformas de contacto y My Jump).<br>
+        <b>Variables del salto</b>: velocidad de despegue v = √(2gh); fuerza media F = (masa + carga)·g·(h/hPO + 1) y potencia media P = F·v/2 (Samozino, 2008; hPO = largo de pierna − altura a 90°); potencia pico = 60,7·h + 45,3·masa − 2055 (Sayers, 1999).<br>
         <b>Ajuste de vuelo</b>: milisegundos que se suman al vuelo medido para corregir el desfase sistemático del sensor (se obtiene con la calibración).<br>
         <b>Caída</b>: cuánto bajó cada salto respecto al mejor de la sesión (indicador de fatiga). Verde &lt; mitad del corte, amarillo &lt; corte, rojo ≥ corte.</p>
     </div>
@@ -314,6 +344,24 @@
   <button data-v="set">Ajustes</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="sheet hidden" id="athSheet"><div class="box">
+  <div class="flex" style="margin-bottom:12px"><div style="font-weight:800;font-size:18px">Atletas</div>
+    <button class="sm" style="margin-left:auto" id="athClose">Cerrar</button></div>
+  <div class="small" style="margin-bottom:10px;line-height:1.5">Elige quién va a saltar. Cada salto se guarda a nombre del atleta elegido.</div>
+  <div id="athList"></div>
+  <div class="card" style="margin-top:12px;background:#0d0d10">
+    <div class="label" style="margin-bottom:10px" id="athFormTitle">NUEVO ATLETA</div>
+    <input id="aName" placeholder="Nombre">
+    <div class="grid2" style="margin-top:10px">
+      <div><div class="label" style="margin-bottom:6px">Peso corporal (kg)</div><input id="aM" inputmode="decimal"></div>
+      <div><div class="label" style="margin-bottom:6px">Sexo</div><select id="aSex"><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+      <div><div class="label" style="margin-bottom:6px">Largo de pierna (cm)</div><input id="aL" inputmode="decimal"></div>
+      <div><div class="label" style="margin-bottom:6px">Altura a 90° (cm)</div><input id="aH" inputmode="decimal"></div>
+    </div>
+    <div class="small" style="margin-top:8px;line-height:1.5">Largo de pierna: acostado, del trocánter a la punta del pie estirado. Altura a 90°: en sentadilla a 90°, del trocánter al suelo. Sirven para calcular fuerza, velocidad y potencia (Samozino).</div>
+    <button class="pri" style="width:100%;margin-top:12px" id="aSave">Guardar y usar</button>
+  </div>
+</div></div>
 <div class="guide hidden" id="guide"><div class="g1" id="g1"></div><div class="g2" id="g2"></div>
   <div class="small" style="position:absolute;bottom:40px">Toca para cerrar</div></div>
 
@@ -354,6 +402,8 @@
     $('v-fv').classList.toggle('hidden', !linked || v !== 'fv');
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     document.querySelector('.tabs').classList.toggle('hidden', !linked);
+    $('athBar').classList.toggle('hidden', !linked || v === 'set');
+    renderAth();
     if (v === 'hist') renderHist();
     if (v === 'fv') { $('fvType').value = store.get('vbt_fvType', 'SJ'); fvDemo = false; fvEditing = false; $('fvDemo').textContent = 'Ver ejemplo'; fvInit(); fvSetType($('fvType').value);
       if (!store.get('vbt_protSeen', false)) { $('fvProt').open = true; store.set('vbt_protSeen', true); } }
@@ -381,13 +431,100 @@
     };
   }
 
+  // ---------------------------------------------------------- atleta activo
+  let active = store.get('vbt_active', '');
+  let histFilter = '';
+  const kOf = n => (n || '').trim().toLowerCase();
+  function athOf(name) { return athletes[kOf(name)] || null; }
+  function allNames() {
+    const m = {};
+    Object.values(athletes).forEach(a => { if (a && a.name) m[kOf(a.name)] = a.name; });
+    Object.values(series).forEach(S => { if (!S.demo && S.kg && !m[kOf(S.kg)]) m[kOf(S.kg)] = S.kg.trim(); });
+    Object.keys(athletes).forEach(k => { if (!m[k]) m[k] = k.charAt(0).toUpperCase() + k.slice(1); });
+    return Object.values(m).sort((a, b) => a.localeCompare(b));
+  }
+  function setActive(name) {
+    active = (name || '').trim(); store.set('vbt_active', active);
+    const S = current && series[current];
+    if (S && !S.reps.length) { S.kg = active; save(); }
+    renderAth(); renderLive();
+  }
+  function renderAth() {
+    const a = athOf(active);
+    $('athAv').textContent = active ? active.charAt(0).toUpperCase() : '?';
+    $('athName').textContent = active || 'Elige un atleta';
+    $('athInfo').textContent = a && a.m ? `${String(a.m).replace('.', ',')} kg` + (a.L && a.h90 ? ` · empuje ${f1(a.L - a.h90)} cm` : ' · faltan medidas de pierna') : (active ? 'Sin peso ni medidas' : 'Toca Cambiar para empezar');
+  }
+  function openAth(editName) {
+    const names = allNames();
+    $('athList').innerHTML = names.length ? names.map(n => {
+      const a = athOf(n);
+      return `<div class="arow${kOf(n) === kOf(active) ? ' sel' : ''}" data-n="${n.replace(/"/g, '&quot;')}">
+        <div class="av" style="width:30px;height:30px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-weight:700">${n.charAt(0).toUpperCase()}</div>
+        <div style="flex:1"><div style="font-weight:600">${n}</div><div class="small">${a && a.m ? String(a.m).replace('.', ',') + ' kg' : 'sin datos'}</div></div>
+        <button class="sm" data-e="${n.replace(/"/g, '&quot;')}">Editar</button></div>`;
+    }).join('') : '<div class="small">Todavía no hay atletas. Crea el primero abajo.</div>';
+    fillForm(editName || '');
+    $('athSheet').classList.remove('hidden');
+    $('athList').querySelectorAll('.arow').forEach(el => el.onclick = e => {
+      if (e.target.dataset.e) { fillForm(e.target.dataset.e); return; }
+      setActive(el.dataset.n); $('athSheet').classList.add('hidden'); toast('Atleta: ' + el.dataset.n);
+    });
+  }
+  function fillForm(name) {
+    const a = athOf(name) || {};
+    $('athFormTitle').textContent = name ? 'EDITAR · ' + name.toUpperCase() : 'NUEVO ATLETA';
+    $('aName').value = name || '';
+    $('aM').value = a.m != null ? String(a.m).replace('.', ',') : '';
+    $('aL').value = a.L != null ? String(a.L).replace('.', ',') : '';
+    $('aH').value = a.h90 != null ? String(a.h90).replace('.', ',') : '';
+    $('aSex').value = a.sex || 'M';
+  }
+  $('athBtn').onclick = () => openAth();
+  $('athClose').onclick = () => $('athSheet').classList.add('hidden');
+  $('aSave').onclick = () => {
+    const name = $('aName').value.trim(); if (!name) { toast('Escribe el nombre'); return; }
+    const k = kOf(name), old = athletes[k] || {};
+    athletes[k] = Object.assign({}, old, { name, m: numOrU($('aM').value), L: numOrU($('aL').value), h90: numOrU($('aH').value), sex: $('aSex').value });
+    store.set('vbt_athletes', athletes);
+    setActive(name); $('athSheet').classList.add('hidden'); toast('Atleta guardado: ' + name);
+    if (view === 'fv') { fvInit(); renderFV(); }
+  };
+
+  // ---------------------------------------------------------- variables del salto (Samozino + Sayers)
+  function jumpVars(h, name, load) {
+    const g = 9.81, hm = h / 100, vto = Math.sqrt(2 * g * hm), a = athOf(name) || {};
+    const out = { vto };
+    if (a.m > 0) {
+      out.say = 60.7 * h + 45.3 * a.m - 2055;           // Sayers et al. (1999), W
+      if (a.L > 0 && a.h90 > 0 && a.L > a.h90) {
+        const hpo = (a.L - a.h90) / 100, L = load || 0;
+        const F = (a.m + L) * g * (hm / hpo + 1);          // N (Samozino 2008)
+        const P = F * vto / 2;                             // W, velocidad media = vto/2
+        out.F = F; out.P = P; out.Fk = F / a.m; out.Pk = P / a.m;
+      }
+    }
+    return out;
+  }
+  function renderVars(S, last) {
+    if (!last) { ['vTo', 'vF', 'vP'].forEach(i => $(i).textContent = '—'); $('vAbs').textContent = '—'; $('vSay').textContent = '—'; $('vMsg').textContent = ''; return; }
+    const name = S.kg || active, J = jumpVars(last.h, name, S.load);
+    $('vTo').textContent = f2(J.vto);
+    $('vF').textContent = J.Fk ? f1(J.Fk) : '—';
+    $('vP').textContent = J.Pk ? f1(J.Pk) : '—';
+    $('vAbs').textContent = J.F ? `${Math.round(J.F)} N · ${Math.round(J.P)} W` : '—';
+    $('vSay').textContent = J.say ? `${Math.round(J.say)} W` : '—';
+    $('vMsg').innerHTML = J.F ? 'Fuerza y potencia medias: método de Samozino (2008). Potencia pico: ecuación de Sayers (1999).'
+      : `Para calcular fuerza y potencia, completa el <b>peso</b> y las <b>medidas de pierna</b> de ${name || 'el atleta'}: toca <b>Cambiar → Editar</b> arriba.`;
+  }
+
   // ---------------------------------------------------------- eventos del reloj
   function handle(d, time) {
     const s = String(d.s || time);
     if (!series[s]) {
       const prev = current && series[current];
       series[s] = { s: Number(s), t0: time, demo: !!d.demo, cut: Number(d.cut) || 20, hz: d.hz,
-                    ex: prev ? prev.ex : ($('exIn').value || ''), kg: prev ? prev.kg : ($('kgIn').value || ''),
+                    ex: prev ? prev.ex : ($('exIn').value || ''), kg: active || (prev ? prev.kg : ''),
                     load: numOrU($('loadIn').value),
                     reps: [], end: false };
     }
@@ -458,6 +595,7 @@
     }).join('');
     $('liveEmpty').classList.toggle('hidden', reps.length > 0);
     renderEUR();
+    renderVars(S, last);
     drawCurve(last);
     if (flash) { flash = false; const c = $('heroCard'); c.classList.remove('flash'); void c.offsetWidth; c.classList.add('flash'); }
   }
@@ -512,12 +650,12 @@
   }
   function calibData() {
     const P = [];
-    Object.values(series).forEach(S => { if (S.demo) return; S.reps.forEach(x => { if (x.ref > 0 && (x.v || 0) >= 20) P.push({ x, ref: Number(x.ref), t0: rawTv(x) }); }); });
+    Object.values(series).forEach(S => { if (S.demo) return; S.reps.forEach(x => { if (x.ref > 0 && (x.v || 0) >= 21) P.push({ x, ref: Number(x.ref), t0: rawTv(x) }); }); });
     return P;
   }
   function renderCalib() {
     const P = calibData(), box = $('calib'); if (!box) return;
-    if (!P.length) { box.innerHTML = '<div class="small" style="line-height:1.5">Todavía no hay saltos con valor de referencia (solo cuentan los saltos medidos con el reloj v20 o superior).</div>'; return; }
+    if (!P.length) { box.innerHTML = '<div class="small" style="line-height:1.5">Todavía no hay saltos con valor de referencia (solo cuentan los saltos medidos con el reloj v21 o superior).</div>'; return; }
     const d = P.map(p => (tvFromH(p.ref) - p.t0) * 1000);               // ms que faltan (o sobran) al vuelo medido
     let rec = Math.round(mean(d) / 5) * 5; rec = Math.max(-60, Math.min(120, rec));
     const errNow = P.map(p => Number(p.x.h) - p.ref);
@@ -541,7 +679,7 @@
   function renderValid() {
     const box = $('valid'), cv = $('ba'); if (!box) return;
     const P = []; const who = new Set();
-    Object.values(series).forEach(S => { if (S.demo) return; S.reps.forEach(x => { if (x.ref > 0 && (x.v || 0) >= 20) { P.push({ w: Number(x.h), ref: Number(x.ref) }); who.add((S.kg || '—').trim().toLowerCase()); } }); });
+    Object.values(series).forEach(S => { if (S.demo) return; S.reps.forEach(x => { if (x.ref > 0 && (x.v || 0) >= 21) { P.push({ w: Number(x.h), ref: Number(x.ref) }); who.add((S.kg || '—').trim().toLowerCase()); } }); });
     const ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth || 300, H = 200;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (P.length < 3) { cv.classList.add('hidden'); box.innerHTML = '<div class="small" style="line-height:1.5">Se necesitan al menos 3 saltos con referencia (ideal 20 o más, de varias personas).</div>'; return; }
@@ -575,7 +713,7 @@
   }
 
   // ------------------------------------------------------------- perfil fuerza-velocidad (Samozino)
-  let athletes = store.get('vbt_athletes', {});   // { nombre: {m, L, h90} }
+  let athletes = store.get('vbt_athletes', {});   // { clave: {name, m, L, h90, sex, bar} }
   let fvDemo = false;
   const GF = 9.81;
   const keyOf = n => (n || '').trim().toLowerCase();
@@ -583,7 +721,7 @@
   function fvInit() {
     const names = [...new Set(Object.values(series).filter(S => !S.demo && S.kg).map(S => S.kg.trim()))];
     $('fvNames').innerHTML = names.map(n => `<option value="${n}">`).join('');
-    if (!$('fvName').value) $('fvName').value = (current && series[current] && series[current].kg) || names[0] || '';
+    $('fvName').value = active || $('fvName').value || (current && series[current] && series[current].kg) || names[0] || '';
     fvLoadAthlete();
   }
   function fvLoadAthlete() {
@@ -598,8 +736,9 @@
   }
   function fvSaveAthlete() {
     const k = keyOf($('fvName').value); if (!k) return;
-    athletes[k] = { m: numOrU($('fvM').value), L: numOrU($('fvL').value), h90: numOrU($('fvH').value), sex: $('fvSex').value, bar: numOrU($('fvBar').value) };
+    athletes[k] = Object.assign({}, athletes[k], { name: $('fvName').value.trim(), m: numOrU($('fvM').value), L: numOrU($('fvL').value), h90: numOrU($('fvH').value), sex: $('fvSex').value, bar: numOrU($('fvBar').value) });
     store.set('vbt_athletes', athletes); renderFV(); renderPlan();
+    if (kOf($('fvName').value) === kOf(active)) renderAth();
   }
   // Cargas sugeridas: % de la masa corporal, redondeadas a discos de 1,25 kg por lado
   let fvEditing = false;
@@ -804,7 +943,7 @@
   $('fvOk').onclick = () => { fvEditing = false; renderAthlete(); };
   $('fvName').oninput = () => renderAthlete();
   $('fvProt').ontoggle = () => { $('fvProtHint').textContent = $('fvProt').open ? 'ocultar' : 'ver'; };
-  $('fvName').onchange = fvLoadAthlete;
+  $('fvName').onchange = () => { fvLoadAthlete(); if ($('fvName').value.trim()) setActive($('fvName').value.trim()); };
   $('fvType').onchange = () => fvSetType($('fvType').value);
   document.querySelectorAll('#fvSeg button').forEach(b => b.onclick = () => fvSetType(b.dataset.t));
   $('fvDay').onchange = renderFV;
@@ -860,8 +999,14 @@
   // ---------------------------------------------------------- historial
   function sortedSeries() { return Object.values(series).filter(S => S.reps.length).sort((a, b) => b.s - a.s); }
 
+  function histList() { return sortedSeries().filter(S => !histFilter || kOf(S.kg) === kOf(histFilter)); }
   function renderHist() {
-    const list = sortedSeries();
+    const names = [...new Set(sortedSeries().filter(S => S.kg).map(S => S.kg.trim()))];
+    if (histFilter && !names.some(n => kOf(n) === kOf(histFilter))) histFilter = '';
+    $('histChips').innerHTML = names.length ? [['', 'Todos']].concat(names.map(n => [n, n])).map(([v, l]) => `<button data-f="${v.replace(/"/g, '&quot;')}" class="${kOf(v) === kOf(histFilter) ? 'on' : ''}">${l}</button>`).join('') : '';
+    $('histChips').querySelectorAll('button').forEach(b => b.onclick = () => { histFilter = b.dataset.f; renderHist(); });
+    $('btnCsv').textContent = histFilter ? 'CSV de ' + histFilter : 'Exportar CSV';
+    const list = histList();
     $('histDetail').classList.add('hidden');
     if (!list.length) { $('histList').innerHTML = '<div class="empty">Todavía no hay sesiones guardadas.</div>'; return; }
     $('histList').innerHTML = list.map(S => {
@@ -883,8 +1028,11 @@
     box.innerHTML = `<div class="flex"><div><div style="font-weight:700">${S.ex || 'CMJ'}${S.kg ? ' · ' + S.kg : ''}</div>
       <div class="small">${fmtDate(S.s)} · corte ${Math.round(S.cut)}%</div></div>
       <button class="sm danger" style="margin-left:auto" id="delS">Borrar</button></div>
-      <div style="margin-top:10px"><div class="label" style="margin-bottom:6px">Carga extra de esta sesión (kg)</div>
-        <input id="dLoad" inputmode="decimal" placeholder="0 = sin carga" value="${S.load != null ? String(S.load).replace('.', ',') : ''}"></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><div class="label" style="margin-bottom:6px">Atleta de esta sesión</div>
+          <input id="dAth" list="dAthList" value="${(S.kg || '').replace(/"/g, '&quot;')}"><datalist id="dAthList">${allNames().map(n => `<option value="${n}">`).join('')}</datalist></div>
+        <div><div class="label" style="margin-bottom:6px">Carga extra (kg)</div>
+          <input id="dLoad" inputmode="decimal" placeholder="0 = sin carga" value="${S.load != null ? String(S.load).replace('.', ',') : ''}"></div></div>
       <div style="height:30px"></div><div class="bars" id="dBars"></div><div style="height:26px"></div>
       <table><thead><tr><th>Salto</th><th>Altura cm</th><th>Vuelo s</th><th>Caída</th><th>Ref cm</th></tr></thead><tbody>
       ${S.reps.map((x, i) => `<tr><td>${x.r}</td><td><b>${f1(x.h)}</b></td><td>${f3(x.tv)}</td><td>${Math.round(x.loss)}%</td>
@@ -895,6 +1043,7 @@
       const v = parseFloat(inp.value.replace(',', '.'));
       S.reps[inp.dataset.i].ref = v > 0 ? v : undefined; save(); toast(v > 0 ? 'Referencia guardada' : 'Referencia borrada');
     });
+    $('dAth').onchange = () => { S.kg = $('dAth').value.trim(); save(); renderHist(); detail(s); toast('Atleta de la sesión: ' + (S.kg || '—')); };
     $('dLoad').onchange = () => { S.load = numOrU($('dLoad').value); save(); renderHist(); toast('Carga guardada'); };
     renderBars($('dBars'), S.reps, S.cut);
     $('delS').onclick = () => { if ($('delS').dataset.ok) { delete series[s]; if (current === s) current = null; save(); renderHist(); renderLive(); toast('Serie borrada'); } else { $('delS').dataset.ok = 1; $('delS').textContent = '¿Seguro?'; } };
@@ -903,17 +1052,19 @@
 
   // CSV para Excel (separador ; y coma decimal, formato Chile)
   $('btnCsv').onclick = () => {
-    const rows = [['Fecha', 'Hora', 'Ejercicio', 'Atleta', 'Carga_kg', 'Serie', 'Demo', 'Corte_%', 'Hz', 'Salto', 'Altura_cm', 'Vuelo_s', 'Caida_%', 'EUR_dia', 'Vuelo_medido_s', 'Ajuste_ms', 'Ref_cm', 'Curva_g', 'Despegue_muestra', 'Aterrizaje_muestra']];
-    sortedSeries().reverse().forEach(S => {
+    const rows = [['Fecha', 'Hora', 'Ejercicio', 'Atleta', 'Carga_kg', 'Serie', 'Demo', 'Corte_%', 'Hz', 'Salto', 'Altura_cm', 'Vuelo_s', 'Caida_%', 'EUR_dia', 'Vuelo_medido_s', 'Ajuste_ms', 'Ref_cm', 'Curva_g', 'Despegue_muestra', 'Aterrizaje_muestra', 'Vel_despegue_m_s', 'Fuerza_media_N_kg', 'Fuerza_media_N', 'Potencia_media_W_kg', 'Potencia_media_W', 'Potencia_pico_Sayers_W']];
+    histList().reverse().forEach(S => {
       const d = new Date(S.s * 1000);
       S.reps.forEach(x => rows.push([d.toLocaleDateString('es-CL'), d.toLocaleTimeString('es-CL'), S.ex || '', S.kg || '', S.load != null ? S.load : '', S.s, S.demo ? 'si' : 'no', S.cut, S.hz || '', x.r,
         f1(x.h), f3(x.tv), Number(x.loss).toFixed(1), (eurFor(S.kg, d.toDateString()).eur || '') && eurFor(S.kg, d.toDateString()).eur.toFixed(2),
         f3(rawTv(x)), x.aj != null ? x.aj : '', x.ref ? f1(x.ref) : '', x.sg ? x.sg.map(v => (v / 100).toFixed(2)).join(' ') : '',
-        x.so != null ? Number(x.so).toFixed(2) : '', x.sl != null ? Number(x.sl).toFixed(2) : ''].map(v => String(v).replace(/\./g, ','))));
+        x.so != null ? Number(x.so).toFixed(2) : '', x.sl != null ? Number(x.sl).toFixed(2) : '',
+        ...(J => [f2(J.vto), J.Fk ? f1(J.Fk) : '', J.F ? Math.round(J.F) : '', J.Pk ? f1(J.Pk) : '', J.P ? Math.round(J.P) : '', J.say ? Math.round(J.say) : ''])(jumpVars(x.h, S.kg, S.load))
+        ].map(v => String(v).replace(/\./g, ','))));
     });
     const csv = '﻿' + rows.map(r => r.map(v => /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(';')).join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'CMJ_saltos.csv'; document.body.appendChild(a); a.click(); a.remove();
+    const a = document.createElement('a'); a.href = url; a.download = 'CMJ_' + (histFilter ? histFilter.replace(/[^\wáéíóúñÁÉÍÓÚÑ-]+/g, '_') : 'todos') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
 
